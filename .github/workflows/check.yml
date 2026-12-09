@@ -65,6 +65,21 @@ jobs:
         with:
           path: 'public'
 
+      - name: Wait for Pages artifact metadata
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN"               "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts"               | grep -q '"name": "github-pages"'; then
+              echo "github-pages artifact indexed on attempt $i"
+              sleep 2
+              exit 0
+            fi
+            echo "Waiting for github-pages artifact index (attempt $i/10)..."
+            sleep 3
+          done
+          echo "Warning: artifact metadata still not visible after 30s, proceeding to deploy"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
