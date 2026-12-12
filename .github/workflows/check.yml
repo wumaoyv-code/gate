@@ -79,6 +79,10 @@ jobs:
           else
             export CHECK_WORKER="https://${DOMAIN}/check?sstp=vpn:vpn@"
           fi
+          MASK_HOST=$(python -c 'import os; from urllib.parse import urlsplit; print(urlsplit(os.environ.get("CHECK_WORKER","")).netloc)')
+          if [ -n "${MASK_HOST}" ]; then
+            echo "::add-mask::${MASK_HOST}"
+          fi
           python vpngate.py
 
       - name: Ensure GitHub Pages is enabled

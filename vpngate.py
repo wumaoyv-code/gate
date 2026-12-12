@@ -1344,7 +1344,7 @@ def main() -> None:
     api_session = make_session(pool_size=8, retries=2)
     worker_session = make_session(pool_size=cfg.concurrency, retries=0)
 
-    log("CONFIG", f"检测地址: {cfg.worker_base.rsplit('?', 1)[0]}?sstp=***")
+    log("CONFIG", "检测地址: [REDACTED]")
     log(
         "CONFIG",
         f"并发 {cfg.concurrency}, 重试 {cfg.check_retries}, 单节点超时 {cfg.check_timeout}s, "
