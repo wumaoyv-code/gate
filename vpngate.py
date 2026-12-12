@@ -1253,6 +1253,33 @@ def build_nodes_text(data: dict[str, Any], edge_hosts: list[str], cfg: Config) -
     return "\n".join(lines) + ("\n" if lines else "")
 
 
+def build_residential_text(data: dict[str, Any], edge_hosts: list[str]) -> str:
+    """生成纯住宅家宽订阅清单（每条住宅出口仅分配 1 个优选入口，避免重复撑爆列表）。"""
+    if not edge_hosts:
+        return ""
+    lines: list[str] = []
+    seen_links: set[str] = set()
+    index = 0
+    for group in sorted(
+        data["countries"].values(),
+        key=lambda g: (-g["residential"], -g["count"], g["code"]),
+    ):
+        name = group["name"]
+        res_nodes = [n for n in group["nodes"] if n.get("residential") == "residential"]
+        counter = 0
+        for node in res_nodes:
+            link = f"sstp://vpn:vpn@{node['host']}:{node['port']}"
+            if link in seen_links:
+                continue
+            seen_links.add(link)
+            counter += 1
+            entry = edge_hosts[index % len(edge_hosts)]
+            index += 1
+            remark = sanitize_remark(f"{name}-住宅-{counter:02d}")
+            lines.append(f"{entry}#{remark}${link}")
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
 def atomic_write_text(path: str, text: str) -> None:
     directory = os.path.dirname(os.path.abspath(path))
     os.makedirs(directory, exist_ok=True)
@@ -1271,7 +1298,9 @@ def write_outputs(
     nodes_path = os.path.join(cfg.public_dir, "nodes.txt")
 
     nodes_text = build_nodes_text(data, edge_hosts, cfg)
+    res_text = build_residential_text(data, edge_hosts)
     data["stats"]["exported_nodes"] = len([line for line in nodes_text.splitlines() if line.strip()])
+    data["stats"]["exported_residential"] = len([line for line in res_text.splitlines() if line.strip()])
 
     atomic_write_text(data_path, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
@@ -1288,6 +1317,7 @@ def write_outputs(
         )
     atomic_write_text(html_path, html)
     atomic_write_text(nodes_path, nodes_text)
+    atomic_write_text(os.path.join(cfg.public_dir, "residential.txt"), res_text)
     return data_path, html_path, nodes_path, nodes_text
 
 
