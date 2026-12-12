@@ -1173,7 +1173,7 @@ def build_outputs(
         "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "source": source,
-        "worker_host": "configured",
+        "worker_host": worker_host if worker_host.startswith(("127.0.0.1", "localhost")) else "configured",
         "duration_s": round(duration_s, 1),
         "stats": stats,
         "countries": countries,
